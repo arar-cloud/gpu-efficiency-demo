@@ -30,11 +30,10 @@ def run_inference(inputs: list[float]) -> list[float]:
     - Deterministic CPU loop bottleneck (~18ms) with exact algebraic fast path
     """
     if _HAS_TORCH and torch.cuda.is_available():
-        tensor_in = torch.tensor(inputs, dtype=torch.float32).cuda()
-        out_vals: list[float] = []
-        for idx in range(len(inputs)):
-            out_vals.append(float(_score_element(tensor_in[idx].item())))
-        return out_vals
+        with torch.inference_mode():
+            tensor_in = torch.tensor(inputs, dtype=torch.float32).cuda()
+            host_vals = tensor_in.tolist()
+        return [float(_score_element(v)) for v in host_vals]
 
     outputs: list[float] = []
     reps = 42
